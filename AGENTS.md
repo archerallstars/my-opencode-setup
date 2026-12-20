@@ -11,8 +11,10 @@ project-specific details; they do not relax these rules.
   not skip unless the user explicitly asks for a different style or to skip
   elementary-coder. Load it with the `skill` tool (id `elementary-coder`)
   before writing. For commits, include the rule-24 provenance block (Harness,
-  Plan Model, Build Model, Prompt Summary, Round Summary); discover the
-  harness version and models from the live session, never guess.
+  Plan Model, Build Model, Prompt Summary, Round Summary); write each model
+  as `provider/modelID (effort)` with the live session's thinking effort or
+  `(N/A)`. Discover the harness version, models, and efforts from the live
+  session, never guess.
 
 - **Always run `code-review-gate` after implementation and verification, and
   before declaring work done, committing, pushing, or opening a pull request.**

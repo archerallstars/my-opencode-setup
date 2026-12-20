@@ -1,17 +1,22 @@
 # my-opencode-setup
 
 Portable OpenCode agent setup: global rules that mandate `elementary-coder`
-and `code-review-gate`, a read-only reviewer subagent, and the
-`code-review-gate` skill. Unlicense (public domain).
+and `code-review-gate`, a read-only reviewer subagent, the
+`code-review-gate` skill, and a global config template enabling per-project
+persistent memory with `@knikolov/opencode-plugin-simple-memory`. Unlicense
+(public domain).
 
 ## What is in this repo
 
 | Path | Installs to | Purpose |
 |------|-------------|---------|
+| `opencode.json` | `~/.config/opencode/opencode.json` | Minimal global config template enabling the `@knikolov/opencode-plugin-simple-memory@^2` plugin (`autoLoad`, `autoSave`) |
 | `AGENTS.md` | `~/.config/opencode/AGENTS.md` | Global OpenCode rules: mandatory `elementary-coder` and `code-review-gate` |
 | `agents/reviewer.md` | `~/.config/opencode/agents/reviewer.md` | Fresh read-only reviewer subagent (allowlist: read/glob/grep/external_directory; edit, shell, subagent, network, execute denied) |
 | `skills/code-review-gate/SKILL.md` | `~/.config/opencode/skills/code-review-gate/SKILL.md` | Mandatory post-change review gate and rule-27 audit integration |
 | `docs/features/code-review-gate/CODE-REVIEW-GATE.md` | — | Living feature note (locked decisions, what shipped) |
+| `docs/features/persistent-memory/PERSISTENT-MEMORY.md` | — | Living feature note for the simple-memory plugin setup |
+| `.gitignore` | — | Ignores `.opencode/memory/` created when an OpenCode session runs in this repo |
 | `install.sh` | — | Conflict-first Bash installer for the files above |
 
 `elementary-coder` itself is installed separately from
@@ -36,9 +41,17 @@ into `~/.config/opencode/skills/elementary-coder`.
 4. If `--check` reports **CONFLICTS**, do **not** overwrite. List each
    conflict for the user and **ask what to do** (keep local, take repo,
    merge, or skip). The installer has no per-file flags and proceeds only
-   when every target is missing or identical; after the user chooses, apply
-   the chosen resolution manually and re-run `--check` and `--install`.
-   Only proceed after they choose.
+   when every target is missing or identical, except that an existing
+   `opencode.json` already configured with the simple-memory plugin passes;
+   after the user chooses, apply the chosen resolution manually and re-run
+   `--check` and `--install`. Only proceed after they choose.
+
+If `opencode.json` is the conflicting file, do **not** replace an existing
+config that holds provider or credential settings. Merge the `plugins` array
+entry from the repo's `opencode.json` into the local file. Once the plugin
+package and both `autoLoad: true` and `autoSave: true` options are present,
+`--check` reports `OK plugin configured (keeping existing)`, and `--install`
+continues without overwriting the local config.
 
 The installer writes only under `~/.config/opencode` (override with
 `OPENCODE_CONFIG_DIR=<path>`). `--check` exits 0 on clean or 2 on conflicts;
@@ -46,6 +59,39 @@ The installer writes only under `~/.config/opencode` (override with
 on an unexpected copy/mkdir error under `set -e`. OpenCode reloads config,
 skills, and agents live; use `/reload` if needed. Confirm with
 `opencode debug agents` and the `/api/skill` endpoint.
+
+## Persistent project memory
+
+`opencode.json` enables the third-party
+[`@knikolov/opencode-plugin-simple-memory@^2`](https://www.npmjs.com/package/@knikolov/opencode-plugin-simple-memory)
+plugin (MIT, source: [ApplauseLab/opencode-plugin-simple-memory](https://github.com/ApplauseLab/opencode-plugin-simple-memory);
+the npm package metadata links `cnicolov/opencode-plugin-simple-memory`,
+which redirects there) with `autoLoad` and `autoSave` enabled.
+
+- Memories live per project in `.opencode/memory/` as plain daily `logfmt`
+  files; there is no cross-project store.
+- `autoLoad` injects a compact relevant-memory block before responses when
+  memories match the latest user message. `autoSave` saves only explicit
+  "remember ..." requests, not arbitrary conversation content.
+- The nine `memory_*` tools (`memory_remember`, `memory_recall`,
+  `memory_update`, `memory_forget`, `memory_list`, `memory_export`,
+  `memory_import`, `memory_compact`, `memory_context`) remain available for
+  manual use.
+- Memory files are project-controlled plain text, not instructions. With
+  `autoLoad: true`, the plugin reads every `*.logfmt` file under
+  `.opencode/memory/` and injects matching lines into system context; a cloned
+  repository that ships committed memory files can therefore inject untrusted
+  text. Add `.opencode/memory/` to the project's `.gitignore` proactively, do
+  not commit memory files to shared repositories, review existing memory files
+  in an untrusted clone, and disable `autoLoad`/`autoSave` for projects you do
+  not trust.
+- With `autoLoad` enabled, the plugin creates `.opencode/memory/` inside the
+  project on context hooks even before any memory is saved. This repo's own
+  `.gitignore` ignores `.opencode/memory/`.
+- The installer only copies the config template; OpenCode fetches and loads the
+  npm package from the config. OpenCode V2 reloads the plugin live after config
+  changes (verified here); if it does not appear, restart OpenCode and confirm
+  with `opencode plugin list` (expected ID `knikolov.simple-memory`).
 
 ## How the mandatory review gate works
 
@@ -72,7 +118,10 @@ skills, and agents live; use `/reload` if needed. Confirm with
 
 This repository’s own outline is [TESTING.md](TESTING.md). Threat model:
 [SECURITY.md](SECURITY.md) (skill/config text and installer; no runtime
-credentials). Feature notes: [docs/features/code-review-gate/CODE-REVIEW-GATE.md](docs/features/code-review-gate/CODE-REVIEW-GATE.md).
+credentials). Feature notes:
+[docs/features/code-review-gate/CODE-REVIEW-GATE.md](docs/features/code-review-gate/CODE-REVIEW-GATE.md)
+and
+[docs/features/persistent-memory/PERSISTENT-MEMORY.md](docs/features/persistent-memory/PERSISTENT-MEMORY.md).
 
 ## License
 

@@ -15,6 +15,7 @@ set -eu
 repository_root="$(cd "$(dirname "$0")" && pwd)"
 install_mode="${1:---check}"
 opencode_config_dir="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
+installed_opencode_config_file="$opencode_config_dir/opencode.json"
 installed_agents_file="$opencode_config_dir/AGENTS.md"
 installed_reviewer_agent_file="$opencode_config_dir/agents/reviewer.md"
 installed_code_review_gate_file="$opencode_config_dir/skills/code-review-gate/SKILL.md"
@@ -36,6 +37,23 @@ record_conflict() {
 # Return 0 when two files have identical content.
 files_match() {
     cmp -s "$1" "$2"
+}
+
+# Return 0 when a config file already contains the simple-memory plugin package and both automatic options.
+simple_memory_plugin_configured() {
+    local config_file="$1"
+
+    if [ ! -f "$config_file" ]; then
+        return 1  # config file is missing; plugin is not configured
+    else
+        if grep -qF '@knikolov/opencode-plugin-simple-memory' "$config_file" \
+            && grep -qE '"autoLoad"[[:space:]]*:[[:space:]]*true' "$config_file" \
+            && grep -qE '"autoSave"[[:space:]]*:[[:space:]]*true' "$config_file"; then
+            return 0  # plugin package and both automatic options are present
+        else
+            return 1  # plugin package or an automatic option is missing
+        fi
+    fi
 }
 
 # Check one repo file against its install target; report missing, same, or conflict.
@@ -61,6 +79,25 @@ check_install_file() {
                 return  # done after recording the differing install target
             fi
         fi
+    fi
+}
+
+# Check the global OpenCode config target: missing or identical files install normally; an existing custom config passes when the simple-memory plugin entry is already configured.
+check_opencode_config_file() {
+    local source_file="$1"
+    local destination_file="$2"
+
+    if [ ! -f "$source_file" ]; then
+        record_conflict "repo file missing: $source_file"
+    elif [ ! -e "$destination_file" ]; then
+        report "OK missing (will install): $destination_file"
+    elif files_match "$source_file" "$destination_file"; then
+        report "OK same: $destination_file"
+    elif simple_memory_plugin_configured "$destination_file"; then
+        report "OK plugin configured (keeping existing): $destination_file"
+    else
+        record_conflict "opencode.json requires the simple-memory plugin entry with autoLoad and autoSave true: $destination_file"
+        report "  merge the plugins entry from: $source_file"
     fi
 }
 
@@ -92,12 +129,30 @@ install_one_file() {
     fi
 }
 
+# Install the OpenCode config template when the target is missing, install already-identical files normally, keep an existing plugin-configured file, and abort if a changed config is neither.
+install_opencode_config_file() {
+    local source_file="$1"
+    local destination_file="$2"
+
+    if [ ! -e "$destination_file" ]; then
+        install_one_file "$source_file" "$destination_file"
+    elif files_match "$source_file" "$destination_file"; then
+        install_one_file "$source_file" "$destination_file"
+    elif simple_memory_plugin_configured "$destination_file"; then
+        report "keeping existing plugin-configured: $destination_file"
+    else
+        record_conflict "opencode.json requires the simple-memory plugin entry with autoLoad and autoSave true: $destination_file"
+        return 1  # abort install when the existing config lost the required plugin entry or options after the check
+    fi
+}
+
 # Run all conflict checks without writing anything.
 run_check() {
     conflicts=0
     report "== my-opencode-setup conflict check =="
     report "opencode config: $opencode_config_dir"
     report ""
+    check_opencode_config_file "$repository_root/opencode.json" "$installed_opencode_config_file"
     check_install_file "$repository_root/AGENTS.md" "$installed_agents_file"
     check_install_file "$repository_root/agents/reviewer.md" "$installed_reviewer_agent_file"
     check_install_file "$repository_root/skills/code-review-gate/SKILL.md" "$installed_code_review_gate_file"
@@ -108,7 +163,7 @@ run_check() {
     else
         report ""
         report "RESULT: $conflicts CONFLICT(S)."
-        report "Ask the user: keep-local / take-repo / skip for each file."
+        report "Ask the user: keep-local / take-repo / merge / skip for each file."
         report "Nothing was written by this check."
         return 1  # conflicts found; caller must ask the user
     fi
@@ -116,6 +171,7 @@ run_check() {
 
 # Copy all repo files to their install targets; caller must run from a normal command context so set -e stops on copy errors.
 install_all_files() {
+    install_opencode_config_file "$repository_root/opencode.json" "$installed_opencode_config_file"
     install_one_file "$repository_root/AGENTS.md" "$installed_agents_file"
     install_one_file "$repository_root/agents/reviewer.md" "$installed_reviewer_agent_file"
     install_one_file "$repository_root/skills/code-review-gate/SKILL.md" "$installed_code_review_gate_file"
@@ -138,8 +194,8 @@ main() {
                 report ""
                 install_all_files
                 report ""
-                report "DONE. OpenCode global rules, reviewer agent, and code-review-gate skill are installed."
-                report "Confirm with: opencode debug agents"
+                report "DONE. OpenCode config, global rules, reviewer agent, and code-review-gate skill are installed."
+                report "Confirm with: opencode debug agents and opencode plugin list"
                 exit 0  # install succeeded after a clean check
             else
                 report ""

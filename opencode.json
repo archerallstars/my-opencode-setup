@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "@knikolov/opencode-plugin-simple-memory@^2",
+      "options": {
+        "autoLoad": true,
+        "autoSave": true
+      }
+    }
+  ]
+}

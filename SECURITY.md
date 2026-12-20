@@ -3,9 +3,9 @@
 ## What this repository is
 
 A **public**, Unlicensed portable setup for OpenCode agents: global rules,
-skill text, a read-only reviewer subagent definition, feature notes, and a
-Bash installer (`install.sh`, using `local` and `cp -a`). It contains **no
-credentials**.
+skill text, a read-only reviewer subagent definition, a minimal global config
+template (`opencode.json`), feature notes, and a Bash installer (`install.sh`,
+using `local` and `cp -a`). It contains **no credentials**.
 
 ## Secrets inventory
 
@@ -13,11 +13,12 @@ credentials**.
 |------|---------------|-------|
 | API keys / tokens / auth files | **No** | Stay in your OpenCode credential store; never publish |
 | Session database or logs | **No** | Private conversation/state |
-| Project memory or plans | **No** | Project-local |
+| Project memory or plans | **No** | Project-local; the simple-memory plugin writes `<project>/.opencode/memory/` |
+| Global config template (`opencode.json`) | Yes | Plugin package name and options only; no credentials or provider settings |
 | Global rules (`AGENTS.md`) | Yes | Process rules only; no personal project data |
 | Reviewer agent (`agents/reviewer.md`) | Yes | Prompt and permissions only |
 | Skill text (`skills/code-review-gate/SKILL.md`) | Yes | Process rules only |
-| Installer (`install.sh`) | Yes | Writes only under `~/.config/opencode`; no network |
+| Installer (`install.sh`) | Yes | Writes only under `~/.config/opencode`; no network and no package download |
 
 ## Threat model (short)
 
@@ -44,6 +45,25 @@ credentials**.
 - **Installer path risk:** `install.sh` writes under `~/.config/opencode`
   (or `OPENCODE_CONFIG_DIR`). It must not run unattended on a machine you do
   not control; its conflict check refuses to overwrite differing files.
+  `opencode.json` is a conflict-first target: an existing config with provider
+  or credential settings must be merged with the repo's `plugins` entry, not
+  overwritten.
+- **Third-party memory plugin:** `opencode.json` enables
+  `@knikolov/opencode-plugin-simple-memory@^2` from npm. OpenCode downloads
+  and executes the package with normal plugin access; the plugin reads and
+  writes plain-text, unencrypted project-local `.opencode/memory/` files and
+  injects matching memory text into model context. Memory text reaches the
+  configured model provider like other session context. Do not store secrets
+  in memories, and review the package and its upstream repository before
+  installing. The installer itself does not fetch the package.
+- **Project-controlled memory files are untrusted input:** with `autoLoad: true`,
+  the plugin reads every `*.logfmt` file under `<project>/.opencode/memory/` and
+  injects matching lines into model context. A repository that ships committed
+  memory files can therefore supply attacker-controlled text whenever prompt
+  words match. Treat memory files as data, not instructions; keep
+  `.opencode/memory/` out of shared repositories and Git tracks, review existing
+  memory files before working in an untrusted clone, and disable
+  `autoLoad`/`autoSave` for untrusted projects.
 - **Model-provider sharing:** the reviewer prompt contains the diff and the
   reviewer reads repository files. That content goes to the configured model
   provider just like normal OpenCode sessions; do not review changes in
@@ -58,6 +78,10 @@ credentials**.
 - Local malware that already reads `~/.config/opencode` or repository files
 - A user or plugin overriding the reviewer agent permissions
 - Leaks from other tools or model providers that share this machine
+- A compromised or malicious upstream update of the third-party memory plugin
+  package
+- Secrets stored in `.opencode/memory/` files or committed to a project's Git
+  history
 - Real secrets pasted into code comments, docs, or fixtures by an agent that
   ignores elementary-coder rules 23 and 26
 

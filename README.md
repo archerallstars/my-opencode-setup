@@ -10,7 +10,7 @@ persistent memory with `@knikolov/opencode-plugin-simple-memory`. Unlicense
 
 | Path | Installs to | Purpose |
 |------|-------------|---------|
-| `opencode.json` | `~/.config/opencode/opencode.json` | Minimal global config template enabling the `@knikolov/opencode-plugin-simple-memory@^2` plugin (`autoLoad`, `autoSave`) |
+| `opencode.json` | `~/.config/opencode/opencode.json` | Minimal global config template enabling the `@knikolov/opencode-plugin-simple-memory@^2` plugin (`autoLoad: true`, `autoSave: false`) |
 | `AGENTS.md` | `~/.config/opencode/AGENTS.md` | Global OpenCode rules: mandatory `elementary-coder` and `code-review-gate` |
 | `agents/reviewer.md` | `~/.config/opencode/agents/reviewer.md` | Fresh read-only reviewer subagent (allowlist: read/glob/grep/external_directory; edit, shell, subagent, network, execute denied) |
 | `skills/code-review-gate/SKILL.md` | `~/.config/opencode/skills/code-review-gate/SKILL.md` | Mandatory post-change review gate and rule-27 audit integration |
@@ -49,7 +49,7 @@ into `~/.config/opencode/skills/elementary-coder`.
 If `opencode.json` is the conflicting file, do **not** replace an existing
 config that holds provider or credential settings. Merge the `plugins` array
 entry from the repo's `opencode.json` into the local file. Once the plugin
-package and both `autoLoad: true` and `autoSave: true` options are present,
+package and both `autoLoad: true` and `autoSave: false` options are present,
 `--check` reports `OK plugin configured (keeping existing)`, and `--install`
 continues without overwriting the local config.
 
@@ -66,17 +66,20 @@ skills, and agents live; use `/reload` if needed. Confirm with
 [`@knikolov/opencode-plugin-simple-memory@^2`](https://www.npmjs.com/package/@knikolov/opencode-plugin-simple-memory)
 plugin (MIT, source: [ApplauseLab/opencode-plugin-simple-memory](https://github.com/ApplauseLab/opencode-plugin-simple-memory);
 the npm package metadata links `cnicolov/opencode-plugin-simple-memory`,
-which redirects there) with `autoLoad` and `autoSave` enabled.
+which redirects there) with `autoLoad: true` and `autoSave: false`.
 
 - Memories live per project in `.opencode/memory/` as plain daily `logfmt`
   files; there is no cross-project store.
 - `autoLoad` injects a compact relevant-memory block before responses when
-  memories match the latest user message. `autoSave` saves only explicit
-  "remember ..." requests, not arbitrary conversation content.
-- The nine `memory_*` tools (`memory_remember`, `memory_recall`,
-  `memory_update`, `memory_forget`, `memory_list`, `memory_export`,
-  `memory_import`, `memory_compact`, `memory_context`) remain available for
-  manual use.
+  memories match the latest user message.
+- `autoSave` is disabled (`autoSave: false`): in live OpenCode 2.6.6 testing,
+  the plugin's V2 `prompt` hook matched the phrase `remember ...` inside
+  tool/edit content and saved unrelated multi-KB entries. Save durable facts
+  explicitly with the `memory_remember` tool (or ask the agent to remember
+  something), and review or clean the store with `memory_list`,
+  `memory_recall`, `memory_update`, `memory_forget`, `memory_export`,
+  `memory_import`, `memory_compact`, and `memory_context`.
+- The nine `memory_*` tools remain available for manual use.
 - Memory files are project-controlled plain text, not instructions. With
   `autoLoad: true`, the plugin reads every `*.logfmt` file under
   `.opencode/memory/` and injects matching lines into system context; a cloned

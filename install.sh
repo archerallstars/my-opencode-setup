@@ -39,7 +39,7 @@ files_match() {
     cmp -s "$1" "$2"
 }
 
-# Return 0 when a config file already contains the simple-memory plugin package and both automatic options.
+# Return 0 when a config file already contains the simple-memory plugin package with autoLoad true and autoSave false.
 simple_memory_plugin_configured() {
     local config_file="$1"
 
@@ -48,8 +48,8 @@ simple_memory_plugin_configured() {
     else
         if grep -qF '@knikolov/opencode-plugin-simple-memory' "$config_file" \
             && grep -qE '"autoLoad"[[:space:]]*:[[:space:]]*true' "$config_file" \
-            && grep -qE '"autoSave"[[:space:]]*:[[:space:]]*true' "$config_file"; then
-            return 0  # plugin package and both automatic options are present
+            && grep -qE '"autoSave"[[:space:]]*:[[:space:]]*false' "$config_file"; then
+            return 0  # plugin package and both required automatic options are present
         else
             return 1  # plugin package or an automatic option is missing
         fi
@@ -96,7 +96,7 @@ check_opencode_config_file() {
     elif simple_memory_plugin_configured "$destination_file"; then
         report "OK plugin configured (keeping existing): $destination_file"
     else
-        record_conflict "opencode.json requires the simple-memory plugin entry with autoLoad and autoSave true: $destination_file"
+        record_conflict "opencode.json requires the simple-memory plugin entry with autoLoad true and autoSave false: $destination_file"
         report "  merge the plugins entry from: $source_file"
     fi
 }
@@ -141,7 +141,7 @@ install_opencode_config_file() {
     elif simple_memory_plugin_configured "$destination_file"; then
         report "keeping existing plugin-configured: $destination_file"
     else
-        record_conflict "opencode.json requires the simple-memory plugin entry with autoLoad and autoSave true: $destination_file"
+        record_conflict "opencode.json requires the simple-memory plugin entry with autoLoad true and autoSave false: $destination_file"
         return 1  # abort install when the existing config lost the required plugin entry or options after the check
     fi
 }

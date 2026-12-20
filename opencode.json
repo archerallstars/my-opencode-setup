@@ -5,7 +5,7 @@
       "package": "@knikolov/opencode-plugin-simple-memory@^2",
       "options": {
         "autoLoad": true,
-        "autoSave": true
+        "autoSave": false
       }
     }
   ]

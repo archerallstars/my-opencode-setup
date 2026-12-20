@@ -50,8 +50,9 @@ using `local` and `cp -a`). It contains **no credentials**.
   overwritten.
 - **Third-party memory plugin:** `opencode.json` enables
   `@knikolov/opencode-plugin-simple-memory@^2` from npm. OpenCode downloads
-  and executes the package with normal plugin access; the plugin reads and
-  writes plain-text, unencrypted project-local `.opencode/memory/` files and
+  and executes the package with normal plugin access; the config enables
+  `autoLoad` and keeps `autoSave` disabled; the plugin reads and writes
+  plain-text, unencrypted project-local `.opencode/memory/` files and
   injects matching memory text into model context. Memory text reaches the
   configured model provider like other session context. Do not store secrets
   in memories, and review the package and its upstream repository before

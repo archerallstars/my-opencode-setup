@@ -12,6 +12,9 @@ Pointers: [AGENTS.md](../../../AGENTS.md) (global rules) and
 | Decision | Choice | Why |
 |---|---|---|
 | Skill vs. elementary-coder | Separate `code-review-gate` skill | elementary-coder is the coding standard; the gate is the post-change workflow with its own trigger, reviewer subagent, and permissions |
+| Skill source | Standalone [archerallstars/code-review-gate](https://github.com/archerallstars/code-review-gate) repo, cloned into `~/.config/opencode/skills/code-review-gate`; this setup repo references it only | One source of truth for the skill and its fixed prompt templates; setup repos only carry harness-specific adapter files |
+| Review criteria | Fixed `reviewer-prompt.md` + `verifier-prompt.md` templates; mandatory estimator-vs-actor table; base-vs-head guard/refusal regression check; adversarial verifier pass on sensitive diffs; separate non-blocking findings; `learnings.md` patterns | The main agent may not paraphrase the rubric or filter out concrete non-blocking issues; a compiler/code comment cannot excuse a behavior regression; sensitive estimator changes get a second fresh attacker |
+| Reviewer adapter | `agents/reviewer.md` keeps only the read-only permissions and instructs the reviewer to follow the supplied skill prompt exactly | Avoids drift from the skill's fixed templates while keeping the harness permission boundary in the setup repo |
 | Reviewer model | Fresh read-only `reviewer` subagent | A different context catches what the implementer cannot see; the main agent owns all edits |
 | Reviewer permissions | Allowlist only `read`, `glob`, `grep`, `external_directory`; wildcard deny everything else | Prompt-injected reviewed content must not be able to spawn `general`/`explore`, run shell, edit files, fetch URLs, or execute code |
 | Mandatory trigger | After implementation and verification, before done/commit/push/PR; after code-touching merges | Review the actual final diff, not a plan or stale diff |
@@ -22,10 +25,10 @@ Pointers: [AGENTS.md](../../../AGENTS.md) (global rules) and
 
 ## What shipped
 
-- `AGENTS.md` — global OpenCode rules mandating `elementary-coder` before code/doc work and commits, and `code-review-gate` before done/commit/push/PR, including skip recording and audit integration.
-- `agents/reviewer.md` — read-only `mode: subagent` reviewer with allowlisted permissions and a structured `Code Review Gate` output format.
-- `skills/code-review-gate/SKILL.md` — when to run/skip, diff collection, reviewer prompt (correctness, security, tests, elementary-coder contract, estimator-vs-actor), audit mode and red flags.
-- `install.sh` — conflict-first `--check` / `--install` Bash installer writing under `~/.config/opencode`.
+- `AGENTS.md` — global OpenCode rules mandating `elementary-coder` before code/doc work and commits, and `code-review-gate` (installed separately from `archerallstars/code-review-gate`) before done/commit/push/PR, including fixed templates, adversarial verifier pass, skip recording, and audit integration.
+- `agents/reviewer.md` — read-only `mode: subagent` adapter with allowlisted permissions that follows the supplied primary reviewer or verifier prompt and its output format exactly.
+- Standalone skill repo `archerallstars/code-review-gate` — owns `SKILL.md`, `reviewer-prompt.md`, `verifier-prompt.md`, `learnings.md`, README, TESTING, and SECURITY. This setup repo no longer vendors `skills/code-review-gate/SKILL.md`.
+- `install.sh` — conflict-first `--check` / `--install` Bash installer writing setup files under `~/.config/opencode`; it does not fetch or copy the skills.
 - elementary-coder rule 27 upstream clarification (commit `3940939`) and mirrored copy in `my-mimocode-setup` (commit `465d76a`).
 
 ## Live-pass session notes
@@ -37,4 +40,5 @@ Pointers: [AGENTS.md](../../../AGENTS.md) (global rules) and
 ## Related links
 
 - [elementary-coder](https://github.com/archerallstars/elementary-coder)
+- [code-review-gate](https://github.com/archerallstars/code-review-gate)
 - [my-mimocode-setup](https://github.com/archerallstars/my-mimocode-setup)

@@ -22,7 +22,7 @@ Pointers: [AGENTS.md](../../../AGENTS.md) (global rules) and
 ## What shipped
 
 - `opencode.json` — minimal global config template enabling the plugin with `autoLoad: true` and `autoSave: false`.
-- `install.sh` — conflict-first check and install target for `~/.config/opencode/opencode.json` alongside `AGENTS.md`, `agents/reviewer.md`, and `skills/code-review-gate/SKILL.md`; a customized config with the plugin package and both automatic options is reported as configured and kept untouched.
+- `install.sh` — conflict-first check and install target for `~/.config/opencode/opencode.json` alongside `AGENTS.md` and `agents/reviewer.md`; a customized config with the plugin package and both automatic options is reported as configured and kept untouched. The skills are installed separately from their own repos.
 - `README.md` — documents the plugin, per-project storage, merge guidance for existing configs, and verification command.
 - `SECURITY.md` — adds the third-party plugin and plain-text memory files to the threat model.
 - `.gitignore` — ignores `.opencode/memory/` created if an OpenCode session runs in this repo.

@@ -1,10 +1,10 @@
 # my-opencode-setup
 
 Portable OpenCode agent setup: global rules that mandate `elementary-coder`
-and `code-review-gate`, a read-only reviewer subagent, the
-`code-review-gate` skill, and a global config template enabling per-project
-persistent memory with `@knikolov/opencode-plugin-simple-memory`. Unlicense
-(public domain).
+and `code-review-gate`, a read-only reviewer subagent, and a global config
+template enabling per-project persistent memory with
+`@knikolov/opencode-plugin-simple-memory`. The two skills themselves are
+installed separately from their own repositories. Unlicense (public domain).
 
 ## What is in this repo
 
@@ -12,20 +12,39 @@ persistent memory with `@knikolov/opencode-plugin-simple-memory`. Unlicense
 |------|-------------|---------|
 | `opencode.json` | `~/.config/opencode/opencode.json` | Minimal global config template enabling the `@knikolov/opencode-plugin-simple-memory@^2` plugin (`autoLoad: true`, `autoSave: false`) |
 | `AGENTS.md` | `~/.config/opencode/AGENTS.md` | Global OpenCode rules: mandatory `elementary-coder` and `code-review-gate` |
-| `agents/reviewer.md` | `~/.config/opencode/agents/reviewer.md` | Fresh read-only reviewer subagent (allowlist: read/glob/grep/external_directory; edit, shell, subagent, network, execute denied) |
-| `skills/code-review-gate/SKILL.md` | `~/.config/opencode/skills/code-review-gate/SKILL.md` | Mandatory post-change review gate and rule-27 audit integration |
+| `agents/reviewer.md` | `~/.config/opencode/agents/reviewer.md` | Fresh read-only reviewer subagent adapter (allowlist: read/glob/grep/external_directory; edit, shell, subagent, network, execute denied) |
 | `docs/features/code-review-gate/CODE-REVIEW-GATE.md` | — | Living feature note (locked decisions, what shipped) |
 | `docs/features/persistent-memory/PERSISTENT-MEMORY.md` | — | Living feature note for the simple-memory plugin setup |
 | `.gitignore` | — | Ignores `.opencode/memory/` created when an OpenCode session runs in this repo |
 | `install.sh` | — | Conflict-first Bash installer for the files above |
 
-`elementary-coder` itself is installed separately from
-[archerallstars/elementary-coder](https://github.com/archerallstars/elementary-coder)
-into `~/.config/opencode/skills/elementary-coder`.
+The skills are installed separately and referenced here by repository URL:
+
+- `elementary-coder` — [archerallstars/elementary-coder](https://github.com/archerallstars/elementary-coder) into `~/.config/opencode/skills/elementary-coder`
+- `code-review-gate` — [archerallstars/code-review-gate](https://github.com/archerallstars/code-review-gate) into `~/.config/opencode/skills/code-review-gate`
+
+If an older copy of `~/.config/opencode/skills/code-review-gate` came from this
+setup repo, move it out of the skills directory before cloning (`git clone`
+refuses a non-empty destination and a backup with `SKILL.md` left under
+`skills/` would still be discovered):
+
+```bash
+mv ~/.config/opencode/skills/code-review-gate ~/.config/opencode/code-review-gate.bak.$(date +%Y%m%d%H%M%S)
+```
+
+Then install both skills (skip an `elementary-coder` clone that is already
+present):
+
+```bash
+git clone https://github.com/archerallstars/elementary-coder.git ~/.config/opencode/skills/elementary-coder
+git clone https://github.com/archerallstars/code-review-gate.git ~/.config/opencode/skills/code-review-gate
+```
+
+Update either skill later with `git -C <skill-dir> pull`.
 
 ## Install
 
-1. Clone this repo.
+1. Clone this repo and install the two skills above into `~/.config/opencode/skills/`.
 2. Run the read-only conflict check first:
 
    ```bash
@@ -103,9 +122,14 @@ which redirects there) with `autoLoad: true` and `autoSave: false`.
   files, or preparing a git commit.
 - **`code-review-gate` mandate:** run it after implementation and
   verification, before declaring work done, committing, pushing, or opening a
-  PR. It dispatches the fresh read-only `reviewer` subagent on the final diff.
-  The main agent owns all edits: fix valid blocking findings, re-run tests,
-  update contract docs, and re-review after substantive changes.
+  PR. The skill lives in
+  [archerallstars/code-review-gate](https://github.com/archerallstars/code-review-gate);
+  this repo supplies the read-only `reviewer` subagent and global rule. The
+  skill uses fixed verbatim prompt templates, a mandatory estimator-vs-actor
+  table, base-vs-head guard/refusal regression checks, an adversarial
+  verifier pass for sensitive diffs, and a learning log. The main agent owns
+  all edits: fix valid findings, report concrete non-blocking findings,
+  re-run tests, update contract docs, and re-review after substantive changes.
 - **Skip rules:** docs-only, comments-only, formatting-only, generated or
   vendor-only changes with no runtime/contract change, empty diffs, or an
   explicit user skip. Record the reason in the Round Summary; if unsure, run
@@ -120,11 +144,15 @@ which redirects there) with `autoLoad: true` and `autoSave: false`.
   threat model. Review findings never go into `SECURITY.md` as a log.
 
 This repository’s own outline is [TESTING.md](TESTING.md). Threat model:
-[SECURITY.md](SECURITY.md) (skill/config text and installer; no runtime
-credentials). Feature notes:
+[SECURITY.md](SECURITY.md) (config text and installer; no runtime credentials).
+Feature notes:
 [docs/features/code-review-gate/CODE-REVIEW-GATE.md](docs/features/code-review-gate/CODE-REVIEW-GATE.md)
 and
 [docs/features/persistent-memory/PERSISTENT-MEMORY.md](docs/features/persistent-memory/PERSISTENT-MEMORY.md).
+
+Related: [elementary-coder](https://github.com/archerallstars/elementary-coder),
+[code-review-gate](https://github.com/archerallstars/code-review-gate),
+[my-mimocode-setup](https://github.com/archerallstars/my-mimocode-setup).
 
 ## License
 

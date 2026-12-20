@@ -10,8 +10,8 @@ the real OpenCode environment.
 - [x] `AGENTS.md` mandates `code-review-gate` before done/commit/push/PR
 - [x] `AGENTS.md` states the skip criteria and rule-27 audit integration
 - [x] `agents/reviewer.md` uses `mode: subagent` with an allowlist: only `read`, `glob`, `grep`, and `external_directory` are allowed; `edit`, `shell`, `subagent`, network, `execute`, `skill`, and unknown actions are denied
-- [x] `skills/code-review-gate/SKILL.md` has frontmatter `name` and clear `description`
-- [x] `skills/code-review-gate/SKILL.md` includes the reviewer prompt, skip rules, correctness, security, tests, elementary-coder contract, estimator-vs-actor checks, and rule-27 audit mode
+- [x] `agents/reviewer.md` is a thin adapter that follows the installed skill's fixed prompt templates and does not duplicate the checklist or audit rules
+- [x] This repo no longer vendors `skills/code-review-gate`; README references `archerallstars/code-review-gate` and its clone path
 - [x] `opencode.json` enables `@knikolov/opencode-plugin-simple-memory@^2` with `autoLoad: true` and `autoSave: false`
 - [x] `install.sh --check` includes `~/.config/opencode/opencode.json` as a conflict-first target
 - [x] `install.sh --check` accepts an existing customized `opencode.json` once the simple-memory plugin package and both automatic options are present (verified in a temporary directory)
@@ -29,13 +29,13 @@ the real OpenCode environment.
 
 ## Live-verify
 
-- [x] `install.sh --install` copies `opencode.json`, `AGENTS.md`, `agents/reviewer.md`, and `skills/code-review-gate/SKILL.md` into a clean `OPENCODE_CONFIG_DIR` (verified in a temporary directory)
-- [x] `~/.config/opencode/AGENTS.md` matches the repo after install
-- [x] `~/.config/opencode/agents/reviewer.md` matches the repo after install
-- [x] `~/.config/opencode/skills/code-review-gate/SKILL.md` matches the repo after install
+- [x] `install.sh --install` copies `opencode.json`, `AGENTS.md`, and `agents/reviewer.md` into a clean `OPENCODE_CONFIG_DIR` without touching `skills/` (verified in a temporary directory)
+- [ ] `~/.config/opencode/AGENTS.md` matches the repo after live `--install` (currently matches the repo; live `--install` pending after clone)
+- [ ] `~/.config/opencode/agents/reviewer.md` matches the repo after live `--install` (currently matches the repo; live `--install` pending after clone)
+- [ ] `~/.config/opencode/skills/code-review-gate` is a git clone of `archerallstars/code-review-gate` and not a file copied by this repo
 - [x] `~/.config/opencode/opencode.json` has the simple-memory plugin entry merged alongside the existing provider configuration (`autoLoad: true`, `autoSave: false`)
 - [x] `autoSave: false` prevented further automatic writes after the accidental multi-KB entries written while `autoSave` was true were removed from `.opencode/memory/`
-- [x] `install.sh --check` on the live `~/.config/opencode` reports `OK plugin configured (keeping existing)` for `opencode.json` and `OK same` for the other three targets (exit 0)
+- [x] `install.sh --check` on the live `~/.config/opencode` reports `OK plugin configured (keeping existing)` for `opencode.json` and `OK same` for `AGENTS.md` and `agents/reviewer.md` (exit 0)
 - [x] `install.sh --install` on the live `~/.config/opencode` succeeds while keeping the existing `opencode.json` untouched
 - [x] OpenCode 2.6.6 lists `knikolov.simple-memory 2.0.0` from `@knikolov/opencode-plugin-simple-memory@^2` (`opencode plugin list`)
 - [x] OpenCode V2 loaded the plugin live after the config save without restarting the Desktop service (log `loading plugin`; `memory_*` tools in session tool catalog)
@@ -58,4 +58,4 @@ the real OpenCode environment.
 
 - [x] README links `SECURITY.md` and `TESTING.md`
 - [x] LICENSE is Unlicense
-- [x] `elementary-coder` is installed separately and referenced by its repo URL
+- [x] `elementary-coder` and `code-review-gate` are installed separately and referenced by their repo URLs

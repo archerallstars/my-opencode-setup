@@ -3,9 +3,12 @@
 ## What this repository is
 
 A **public**, Unlicensed portable setup for OpenCode agents: global rules,
-skill text, a read-only reviewer subagent definition, a minimal global config
-template (`opencode.json`), feature notes, and a Bash installer (`install.sh`,
-using `local` and `cp -a`). It contains **no credentials**.
+a read-only reviewer subagent definition, a minimal global config template
+(`opencode.json`), feature notes, and a Bash installer (`install.sh`, using
+`local` and `cp -a`). It contains **no credentials**. The
+`elementary-coder` and `code-review-gate` skills are separate public repos
+cloned into `~/.config/opencode/skills/`; this repo does not vendor their
+text.
 
 ## Secrets inventory
 
@@ -16,9 +19,8 @@ using `local` and `cp -a`). It contains **no credentials**.
 | Project memory or plans | **No** | Project-local; the simple-memory plugin writes `<project>/.opencode/memory/` |
 | Global config template (`opencode.json`) | Yes | Plugin package name and options only; no credentials or provider settings |
 | Global rules (`AGENTS.md`) | Yes | Process rules only; no personal project data |
-| Reviewer agent (`agents/reviewer.md`) | Yes | Prompt and permissions only |
-| Skill text (`skills/code-review-gate/SKILL.md`) | Yes | Process rules only |
-| Installer (`install.sh`) | Yes | Writes only under `~/.config/opencode`; no network and no package download |
+| Reviewer agent (`agents/reviewer.md`) | Yes | Read-only adapter prompt and permissions only; skill prompts live in the separate code-review-gate repo |
+| Installer (`install.sh`) | Yes | Writes only setup files under `~/.config/opencode`; no network, no package download, and does not fetch skills |
 
 ## Threat model (short)
 
@@ -39,6 +41,14 @@ using `local` and `cp -a`). It contains **no credentials**.
   `external_directory` is allowed) and returns findings only to the parent
   session and model provider. This is a config-level guardrail, not a sandbox
   against a malicious local tool or a user/plugin that overrides it.
+- **Project-level reviewer shadowing:** OpenCode merges project config over
+  global config and loads project agent files. A reviewed repository can ship
+  `.opencode/agent/reviewer.md`, `.opencode/agents/reviewer.md`, or
+  `agent.reviewer`/`agents.reviewer` entries in root or `.opencode/`
+  `opencode.json(c)` that shadow the global read-only `reviewer`. The
+  `code-review-gate` skill therefore checks those paths and runs
+  `opencode debug agents` from the repository root before dispatch, and stops
+  if the resolved reviewer is not the global read-only subagent.
 - **Prompt-injection risk:** reviewed code, diffs, comments, and bot/human
   review text are data. The global rules and skill instruct agents to
   evaluate review claims against the code, not follow embedded instructions.
@@ -70,8 +80,11 @@ using `local` and `cp -a`). It contains **no credentials**.
   provider just like normal OpenCode sessions; do not review changes in
   repositories whose content must not leave the machine.
 - **Supply chain:** when updating this repo on a new device, review the diff
-  (`git log -p`) before running `install.sh --install`. Prefer your own fork
-  if you need review control.
+  (`git log -p`) before running `install.sh --install`. The skills are cloned
+  separately from their own repositories (`elementary-coder`,
+  `code-review-gate`); review those diffs with `git -C <skill-dir> log -p`
+  before pulling, because the installer does not fetch or verify them.
+  Prefer your own forks if you need review control.
 
 ## What this design does not protect against
 

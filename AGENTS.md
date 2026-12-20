@@ -19,9 +19,13 @@ project-specific details; they do not relax these rules.
 - **Always run `code-review-gate` after implementation and verification, and
   before declaring work done, committing, pushing, or opening a pull request.**
   Mandatory in every project and session. Load it with the `skill` tool (id
-  `code-review-gate`) and dispatch the fresh read-only `reviewer` subagent on
-  the final diff. Fix valid findings, update contract docs when required, and
-  re-review after substantive fixes. Do not hand off a change with unresolved
+  `code-review-gate`; installed separately from
+  [archerallstars/code-review-gate](https://github.com/archerallstars/code-review-gate))
+  and follow its fixed prompt templates. Dispatch the fresh read-only
+  `reviewer` subagent(s) it requires on the final diff, including the
+  adversarial verifier pass when triggered. Fix valid findings, update
+  contract docs when required, and re-review after substantive fixes. Report
+  concrete non-blocking findings; do not hand off a change with unresolved
   blocking findings.
   - Skip only under the skill's explicit skip criteria (for example docs-only,
     comments-only, or formatting-only changes with no runtime or contract

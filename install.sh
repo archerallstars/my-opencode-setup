@@ -18,7 +18,6 @@ opencode_config_dir="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
 installed_opencode_config_file="$opencode_config_dir/opencode.json"
 installed_agents_file="$opencode_config_dir/AGENTS.md"
 installed_reviewer_agent_file="$opencode_config_dir/agents/reviewer.md"
-installed_code_review_gate_file="$opencode_config_dir/skills/code-review-gate/SKILL.md"
 
 # Conflict counter shared by the check helpers.
 conflicts=0
@@ -155,7 +154,6 @@ run_check() {
     check_opencode_config_file "$repository_root/opencode.json" "$installed_opencode_config_file"
     check_install_file "$repository_root/AGENTS.md" "$installed_agents_file"
     check_install_file "$repository_root/agents/reviewer.md" "$installed_reviewer_agent_file"
-    check_install_file "$repository_root/skills/code-review-gate/SKILL.md" "$installed_code_review_gate_file"
     if [ "$conflicts" -eq 0 ]; then
         report ""
         report "RESULT: NO CONFLICTS."
@@ -174,7 +172,6 @@ install_all_files() {
     install_opencode_config_file "$repository_root/opencode.json" "$installed_opencode_config_file"
     install_one_file "$repository_root/AGENTS.md" "$installed_agents_file"
     install_one_file "$repository_root/agents/reviewer.md" "$installed_reviewer_agent_file"
-    install_one_file "$repository_root/skills/code-review-gate/SKILL.md" "$installed_code_review_gate_file"
 }
 
 # Entry point: route --check, --install, and unknown modes.
@@ -194,7 +191,8 @@ main() {
                 report ""
                 install_all_files
                 report ""
-                report "DONE. OpenCode config, global rules, reviewer agent, and code-review-gate skill are installed."
+                report "DONE. OpenCode config, global rules, and reviewer agent are installed."
+                report "Install skills separately with git clone: elementary-coder and code-review-gate (see README)."
                 report "Confirm with: opencode debug agents and opencode plugin list"
                 exit 0  # install succeeded after a clean check
             else

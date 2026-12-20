@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# install.sh — install my-opencode-setup into the global OpenCode config.
+#
+# Conflict-first: --check is read-only. --install refuses to overwrite
+# anything that differs from the repo until the user has chosen.
+#
+# Exit codes:
+#   0  clean / success
+#   2  conflicts found (ask the user; do not guess)
+#   1  unexpected command failure under set -e (for example mkdir/cp error)
+
+set -eu
+
+# Customizable install paths and sources.
+repository_root="$(cd "$(dirname "$0")" && pwd)"
+install_mode="${1:---check}"
+opencode_config_dir="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
+installed_agents_file="$opencode_config_dir/AGENTS.md"
+installed_reviewer_agent_file="$opencode_config_dir/agents/reviewer.md"
+installed_code_review_gate_file="$opencode_config_dir/skills/code-review-gate/SKILL.md"
+
+# Conflict counter shared by the check helpers.
+conflicts=0
+
+# Print one line of install output.
+report() {
+    printf '%s\n' "$*"
+}
+
+# Record one conflict and increment the shared counter.
+record_conflict() {
+    conflicts=$((conflicts + 1))
+    report "CONFLICT: $*"
+}
+
+# Return 0 when two files have identical content.
+files_match() {
+    cmp -s "$1" "$2"
+}
+
+# Check one repo file against its install target; report missing, same, or conflict.
+check_install_file() {
+    local source_file="$1"
+    local destination_file="$2"
+
+    if [ ! -f "$source_file" ]; then
+        record_conflict "repo file missing: $source_file"
+        return  # done after recording the missing repo file
+    else
+        if [ ! -e "$destination_file" ]; then
+            report "OK missing (will install): $destination_file"
+            return  # done after reporting the missing install target
+        else
+            if files_match "$source_file" "$destination_file"; then
+                report "OK same: $destination_file"
+                return  # done after reporting the matching install target
+            else
+                record_conflict "file differs: $destination_file"
+                report "  repo:  $source_file"
+                report "  local: $destination_file"
+                return  # done after recording the differing install target
+            fi
+        fi
+    fi
+}
+
+# Back up one existing destination file before replacing it.
+backup_if_exists() {
+    local destination_file="$1"
+
+    if [ -e "$destination_file" ]; then
+        local backup_file="$destination_file.bak.$(date +%Y%m%d%H%M%S)"
+        cp -a "$destination_file" "$backup_file"
+        report "backed up: $destination_file -> $backup_file"
+    else
+        :
+    fi
+}
+
+# Copy one repo file to its install target after backing up any differing existing copy; identical files are skipped.
+install_one_file() {
+    local source_file="$1"
+    local destination_file="$2"
+
+    mkdir -p "$(dirname "$destination_file")"
+    if [ -e "$destination_file" ] && files_match "$source_file" "$destination_file"; then
+        report "already installed (same): $destination_file"
+    else
+        backup_if_exists "$destination_file"
+        cp "$source_file" "$destination_file"
+        report "installed: $destination_file"
+    fi
+}
+
+# Run all conflict checks without writing anything.
+run_check() {
+    conflicts=0
+    report "== my-opencode-setup conflict check =="
+    report "opencode config: $opencode_config_dir"
+    report ""
+    check_install_file "$repository_root/AGENTS.md" "$installed_agents_file"
+    check_install_file "$repository_root/agents/reviewer.md" "$installed_reviewer_agent_file"
+    check_install_file "$repository_root/skills/code-review-gate/SKILL.md" "$installed_code_review_gate_file"
+    if [ "$conflicts" -eq 0 ]; then
+        report ""
+        report "RESULT: NO CONFLICTS."
+        return 0  # clean check; caller may install
+    else
+        report ""
+        report "RESULT: $conflicts CONFLICT(S)."
+        report "Ask the user: keep-local / take-repo / skip for each file."
+        report "Nothing was written by this check."
+        return 1  # conflicts found; caller must ask the user
+    fi
+}
+
+# Copy all repo files to their install targets; caller must run from a normal command context so set -e stops on copy errors.
+install_all_files() {
+    install_one_file "$repository_root/AGENTS.md" "$installed_agents_file"
+    install_one_file "$repository_root/agents/reviewer.md" "$installed_reviewer_agent_file"
+    install_one_file "$repository_root/skills/code-review-gate/SKILL.md" "$installed_code_review_gate_file"
+}
+
+# Entry point: route --check, --install, and unknown modes.
+main() {
+    case "$install_mode" in
+        --check)
+            if run_check; then
+                exit 0  # clean check; no conflicts found
+            else
+                exit 2  # conflicts found; ask the user before installing
+            fi
+            ;;
+        --install)
+            report "== my-opencode-setup install (conflict check first) =="
+            report ""
+            if run_check; then
+                report ""
+                install_all_files
+                report ""
+                report "DONE. OpenCode global rules, reviewer agent, and code-review-gate skill are installed."
+                report "Confirm with: opencode debug agents"
+                exit 0  # install succeeded after a clean check
+            else
+                report ""
+                report "ABORT install: $conflicts conflict(s). Ask the user before overwriting."
+                exit 2  # conflicts blocked the install
+            fi
+            ;;
+        *)
+            report "Usage: $0 [--check|--install]"
+            report "Unknown mode: $install_mode"
+            exit 2  # invalid mode
+            ;;
+    esac
+}
+
+main "$@"

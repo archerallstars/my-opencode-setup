@@ -1,8 +1,9 @@
 # Code Review Gate
 
-Mandatory post-change review gate for OpenCode, dispatched to a fresh
-read-only `reviewer` subagent and integrated with elementary-coder's audit
-rules.
+Mandatory post-change review gate for OpenCode: starts a fresh read-only
+`reviewer` session for round 1, reuses it for follow-up rounds with 60%
+context compaction, and uses a separate fresh adversarial verifier. Integrated
+with elementary-coder's audit rules.
 
 Pointers: [AGENTS.md](../../../AGENTS.md) (global rules) and
 [TESTING.md](../../../TESTING.md) (living verification outline).
@@ -13,9 +14,10 @@ Pointers: [AGENTS.md](../../../AGENTS.md) (global rules) and
 |---|---|---|
 | Skill vs. elementary-coder | Separate `code-review-gate` skill | elementary-coder is the coding standard; the gate is the post-change workflow with its own trigger, reviewer subagent, and permissions |
 | Skill source | Standalone [archerallstars/code-review-gate](https://github.com/archerallstars/code-review-gate) repo, cloned into `~/.config/opencode/skills/code-review-gate`; this setup repo references it only | One source of truth for the skill and its fixed prompt templates; setup repos only carry harness-specific adapter files |
-| Review criteria | Fixed `reviewer-prompt.md` + `verifier-prompt.md` templates; mandatory estimator-vs-actor table; base-vs-head guard/refusal regression check; adversarial verifier pass on sensitive diffs; separate non-blocking findings; `learnings.md` patterns | The main agent may not paraphrase the rubric or filter out concrete non-blocking issues; a compiler/code comment cannot excuse a behavior regression; sensitive estimator changes get a second fresh attacker |
+| Review criteria | Fixed `reviewer-prompt.md` + `followup-prompt.md` + `verifier-prompt.md` templates; mandatory estimator-vs-actor table; base-vs-head guard/refusal regression check; adversarial verifier pass on sensitive diffs; separate non-blocking findings; `learnings.md` patterns | The main agent may not paraphrase the rubric or filter out concrete non-blocking issues; a compiler/code comment cannot excuse a behavior regression; sensitive estimator changes get a second fresh attacker |
+| Reviewer lifecycle | Fresh read-only `reviewer` session for round 1; same session reused for follow-up rounds with `followup-prompt.md`; proactive compaction at 60% of the reviewer model context window (about 600k on a 1M model); fresh session on substantive changes, contradictions, round cap, second compaction, or audit pass; separate fresh adversarial verifier | Reuse keeps context and prompt-cache benefits for speed and cost, while 60% compaction avoids context degradation; fresh verifier/reset triggers preserve independence and calibration |
 | Reviewer adapter | `agents/reviewer.md` keeps only the read-only permissions and instructs the reviewer to follow the supplied skill prompt exactly | Avoids drift from the skill's fixed templates while keeping the harness permission boundary in the setup repo |
-| Reviewer model | Fresh read-only `reviewer` subagent | A different context catches what the implementer cannot see; the main agent owns all edits |
+| Reviewer model | Fresh read-only `reviewer` session for round 1; same session reused for follow-up rounds with `followup-prompt.md` and compaction; fresh sessions for reset triggers, audit, and verifier | Reuse keeps context and prompt-cache benefits for speed and cost, while fresh round 1 and verifier sessions preserve independent review and the main agent owns all edits |
 | Reviewer permissions | Allowlist only `read`, `glob`, `grep`, `external_directory`; wildcard deny everything else | Prompt-injected reviewed content must not be able to spawn `general`/`explore`, run shell, edit files, fetch URLs, or execute code |
 | Mandatory trigger | After implementation and verification, before done/commit/push/PR; after code-touching merges | Review the actual final diff, not a plan or stale diff |
 | Skip criteria | Docs/comments/formatting-only with no runtime or contract change, generated/vendor-only, empty diff, explicit user skip; record reason | Avoid review noise for trivial text while making skips auditable |
@@ -25,9 +27,9 @@ Pointers: [AGENTS.md](../../../AGENTS.md) (global rules) and
 
 ## What shipped
 
-- `AGENTS.md` — global OpenCode rules mandating `elementary-coder` before code/doc work and commits, and `code-review-gate` (installed separately from `archerallstars/code-review-gate`) before done/commit/push/PR, including fixed templates, adversarial verifier pass, skip recording, and audit integration.
-- `agents/reviewer.md` — read-only `mode: subagent` adapter with allowlisted permissions that follows the supplied primary reviewer or verifier prompt and its output format exactly.
-- Standalone skill repo `archerallstars/code-review-gate` — owns `SKILL.md`, `reviewer-prompt.md`, `verifier-prompt.md`, `learnings.md`, README, TESTING, and SECURITY. This setup repo no longer vendors `skills/code-review-gate/SKILL.md`.
+- `AGENTS.md` — global OpenCode rules mandating `elementary-coder` before code/doc work and commits, and `code-review-gate` (installed separately from `archerallstars/code-review-gate`) before done/commit/push/PR, including fixed templates, reviewer session reuse/60% compaction, fresh-session reset triggers, adversarial verifier pass, skip recording, and audit integration.
+- `agents/reviewer.md` — read-only `mode: subagent` adapter with allowlisted permissions that follows the supplied initial, follow-up, or verifier prompt and its output format exactly.
+- Standalone skill repo `archerallstars/code-review-gate` — owns `SKILL.md`, `reviewer-prompt.md`, `followup-prompt.md`, `verifier-prompt.md`, `learnings.md`, README, TESTING, and SECURITY. This setup repo no longer vendors `skills/code-review-gate/SKILL.md`.
 - `install.sh` — conflict-first `--check` / `--install` Bash installer writing setup files under `~/.config/opencode`; it does not fetch or copy the skills.
 - elementary-coder rule 27 upstream clarification (commit `3940939`) and mirrored copy in `my-mimocode-setup` (commit `465d76a`).
 

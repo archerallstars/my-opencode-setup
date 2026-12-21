@@ -21,12 +21,16 @@ project-specific details; they do not relax these rules.
   Mandatory in every project and session. Load it with the `skill` tool (id
   `code-review-gate`; installed separately from
   [archerallstars/code-review-gate](https://github.com/archerallstars/code-review-gate))
-  and follow its fixed prompt templates. Dispatch the fresh read-only
-  `reviewer` subagent(s) it requires on the final diff, including the
-  adversarial verifier pass when triggered. Fix valid findings, update
-  contract docs when required, and re-review after substantive fixes. Report
-  concrete non-blocking findings; do not hand off a change with unresolved
-  blocking findings.
+  and follow its fixed prompt templates on the final diff. Start a fresh
+  read-only `reviewer` session for the first review round, reuse that session
+  for follow-up rounds with the skill's `followup-prompt.md` and 60% context
+  compaction rule, and use a separate fresh session for the adversarial
+  verifier pass when triggered. Force a fresh primary session on
+  substantive/architectural changes, reviewer contradictions or material
+  misses, after 3 follow-up rounds, after a second compaction, or for audit
+  passes. Fix valid findings, update contract docs when required, and re-review
+  after fixes. Report concrete non-blocking findings; do not hand off a change
+  with unresolved blocking findings.
   - Skip only under the skill's explicit skip criteria (for example docs-only,
     comments-only, or formatting-only changes with no runtime or contract
     change, empty diffs, or an explicit user request to skip). Record the skip

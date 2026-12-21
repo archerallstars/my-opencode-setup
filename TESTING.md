@@ -10,7 +10,8 @@ the real OpenCode environment.
 - [x] `AGENTS.md` mandates `code-review-gate` before done/commit/push/PR
 - [x] `AGENTS.md` states the skip criteria and rule-27 audit integration
 - [x] `agents/reviewer.md` uses `mode: subagent` with an allowlist: only `read`, `glob`, `grep`, and `external_directory` are allowed; `edit`, `shell`, `subagent`, network, `execute`, `skill`, and unknown actions are denied
-- [x] `agents/reviewer.md` is a thin adapter that follows the installed skill's fixed prompt templates and does not duplicate the checklist or audit rules
+- [x] `agents/reviewer.md` is a thin adapter that follows the installed skill's fixed prompt templates (initial, follow-up, and verifier) and does not duplicate the checklist or audit rules
+- [x] `AGENTS.md`, README, SECURITY, and the code-review-gate feature doc describe reviewer session reuse, 60% compaction, fresh reset triggers, and separate fresh verifier session
 - [x] This repo no longer vendors `skills/code-review-gate`; README references `archerallstars/code-review-gate` and its clone path
 - [x] `opencode.json` enables `@knikolov/opencode-plugin-simple-memory@^2` with `autoLoad: true` and `autoSave: false`
 - [x] `install.sh --check` includes `~/.config/opencode/opencode.json` as a conflict-first target
@@ -30,8 +31,8 @@ the real OpenCode environment.
 ## Live-verify
 
 - [x] `install.sh --install` copies `opencode.json`, `AGENTS.md`, and `agents/reviewer.md` into a clean `OPENCODE_CONFIG_DIR` without touching `skills/` (verified in a temporary directory)
-- [ ] `~/.config/opencode/AGENTS.md` matches the repo after live `--install` (currently matches the repo; live `--install` pending after clone)
-- [ ] `~/.config/opencode/agents/reviewer.md` matches the repo after live `--install` (currently matches the repo; live `--install` pending after clone)
+- [ ] `~/.config/opencode/AGENTS.md` matches the repo after live `--install` (docs updated; pending live install after push)
+- [ ] `~/.config/opencode/agents/reviewer.md` matches the repo after live `--install` (docs updated; pending live install after push)
 - [ ] `~/.config/opencode/skills/code-review-gate` is a git clone of `archerallstars/code-review-gate` and not a file copied by this repo
 - [x] `~/.config/opencode/opencode.json` has the simple-memory plugin entry merged alongside the existing provider configuration (`autoLoad: true`, `autoSave: false`)
 - [x] `autoSave: false` prevented further automatic writes after the accidental multi-KB entries written while `autoSave` was true were removed from `.opencode/memory/`
@@ -43,6 +44,7 @@ the real OpenCode environment.
 - [x] OpenCode lists the `code-review-gate` skill (`/api/skill`)
 - [ ] An OpenCode session actually loads `elementary-coder` automatically from the global rule
 - [ ] An OpenCode session actually loads `code-review-gate` automatically before handoff and dispatches the `reviewer` subagent
+- [ ] An OpenCode follow-up round reuses the same reviewer `sessionID` with `followup-prompt.md`, verifies prior findings, compacts at the 60% threshold, and resets a fresh session on the reset triggers; verifier uses a separate fresh session
 - [ ] A clean audit pass writes a rule-27 `AUDIT-REPORT` including the passed review record
 
 ## Not features

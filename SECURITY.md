@@ -75,10 +75,23 @@ text.
   `.opencode/memory/` out of shared repositories and Git tracks, review existing
   memory files before working in an untrusted clone, and disable
   `autoLoad`/`autoSave` for untrusted projects.
+- **Reviewer session reuse and compaction:** follow-up rounds reuse the same
+  read-only `reviewer` session, keeping the same permissions and read-only
+  boundary. The skill requires compaction at 60% of the reviewer model context
+  window and a structured handoff; the main agent must regenerate the current
+  diff/evidence and the reviewer must re-read changed files because compaction
+  or prior context is model-generated data, not proof. A fresh session is
+  forced on substantive changes, contradictions, round cap, second compaction,
+  or audit passes; the adversarial verifier always uses a separate fresh
+  session.
 - **Model-provider sharing:** the reviewer prompt contains the diff and the
   reviewer reads repository files. That content goes to the configured model
   provider just like normal OpenCode sessions; do not review changes in
-  repositories whose content must not leave the machine.
+  repositories whose content must not leave the machine. Prompt-injected text
+  from previously reviewed files can persist in a reused reviewer session's
+  context across follow-up rounds; the read-only allowlist, data-only
+  instructions, required re-read of current files, and fresh-session reset
+  triggers mitigate this but are not a sandbox.
 - **Supply chain:** when updating this repo on a new device, review the diff
   (`git log -p`) before running `install.sh --install`. The skills are cloned
   separately from their own repositories (`elementary-coder`,

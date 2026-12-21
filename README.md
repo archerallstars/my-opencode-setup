@@ -1,8 +1,8 @@
 # my-opencode-setup
 
 Portable OpenCode agent setup: global rules that mandate `elementary-coder`
-and `code-review-gate`, a read-only reviewer subagent, and a global config
-template enabling per-project persistent memory with
+and `code-review-gate`, a read-only reviewer subagent adapter, and a global
+config template enabling per-project persistent memory with
 `@knikolov/opencode-plugin-simple-memory`. The two skills themselves are
 installed separately from their own repositories. Unlicense (public domain).
 
@@ -12,7 +12,7 @@ installed separately from their own repositories. Unlicense (public domain).
 |------|-------------|---------|
 | `opencode.json` | `~/.config/opencode/opencode.json` | Minimal global config template enabling the `@knikolov/opencode-plugin-simple-memory@^2` plugin (`autoLoad: true`, `autoSave: false`) |
 | `AGENTS.md` | `~/.config/opencode/AGENTS.md` | Global OpenCode rules: mandatory `elementary-coder` and `code-review-gate` |
-| `agents/reviewer.md` | `~/.config/opencode/agents/reviewer.md` | Fresh read-only reviewer subagent adapter (allowlist: read/glob/grep/external_directory; edit, shell, subagent, network, execute denied) |
+| `agents/reviewer.md` | `~/.config/opencode/agents/reviewer.md` | Read-only reviewer subagent adapter for initial, follow-up, and verifier prompts (allowlist: read/glob/grep/external_directory; edit, shell, subagent, network, execute denied) |
 | `docs/features/code-review-gate/CODE-REVIEW-GATE.md` | — | Living feature note (locked decisions, what shipped) |
 | `docs/features/persistent-memory/PERSISTENT-MEMORY.md` | — | Living feature note for the simple-memory plugin setup |
 | `.gitignore` | — | Ignores `.opencode/memory/` created when an OpenCode session runs in this repo |
@@ -127,9 +127,15 @@ which redirects there) with `autoLoad: true` and `autoSave: false`.
   this repo supplies the read-only `reviewer` subagent and global rule. The
   skill uses fixed verbatim prompt templates, a mandatory estimator-vs-actor
   table, base-vs-head guard/refusal regression checks, an adversarial
-  verifier pass for sensitive diffs, and a learning log. The main agent owns
-  all edits: fix valid findings, report concrete non-blocking findings,
-  re-run tests, update contract docs, and re-review after substantive changes.
+  verifier pass for sensitive diffs, and a learning log. It starts with a
+  fresh read-only `reviewer` session, reuses that session for follow-up
+  rounds with `followup-prompt.md`, compacts proactively at 60% of the
+  reviewer model context window (about 600k tokens on a 1M model), and forces
+  a fresh session on substantive changes, contradictions, round cap, second
+  compaction, or audit passes. The adversarial verifier always uses a separate
+  fresh session. The main agent owns all edits: fix valid findings, report
+  concrete non-blocking findings, re-run tests, update contract docs, and
+  re-review after fixes.
 - **Skip rules:** docs-only, comments-only, formatting-only, generated or
   vendor-only changes with no runtime/contract change, empty diffs, or an
   explicit user skip. Record the reason in the Round Summary; if unsure, run

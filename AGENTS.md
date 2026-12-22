@@ -28,17 +28,33 @@ project-specific details; they do not relax these rules.
   verifier pass when triggered. Repeated compactions are allowed while the
   target and scope stay the same. Force a fresh primary reviewer session only
   on target/scope changes, architecture/design-contract or security
-  trust-model changes, reviewer contradictions or material misses, after 3
-  follow-up rounds, for audit passes, or when compaction fails or loses
-  rubric/handoff state; ordinary substantive fixes reuse the same session.
+  trust-model changes, reviewer contradictions or material misses, after at
+  most 3 follow-up rounds in one primary reviewer session (only after a
+  user-approved extension beyond the normal 3-round task budget), for audit
+  passes, or when compaction fails or loses rubric/handoff state; ordinary
+  substantive fixes reuse the same session.
   Also check the main-agent context before each reviewer/verifier dispatch
   and after large review reports, and compact it at the same 60% threshold
   with a private structured handoff when the harness supports it; if
   compaction is unavailable, fails, or loses state, keep the handoff and
-  report the fallback. Fix valid findings,
+  report the fallback. Review only the task diff by default (full PR/branch
+  diff only when the user explicitly asks for a PR review or audit pass);
+  pre-existing out-of-scope findings go to non-blocking `[backlog]` unless
+  they are Critical security, data-loss, or crash defects directly reachable
+  from the changed code. Normal gate tasks are capped at 3 review rounds
+  total (initial + 2 follow-ups), not reset by fresh reviewer sessions;
+  follow-up rounds verify prior findings and review the full task diff;
+  findings within the task diff keep normal blocking calibration (including
+  round-1 misses), while new findings in untouched pre-existing code outside
+  the task diff that are not caused by its changes stay in the backlog
+  unless they are Critical security, data-loss, or crash defects directly
+  reachable from the changed code. If blocking findings remain after round 3
+  or fixes need design/scope expansion, stop and ask the user (extend by at
+  most 2 more rounds, split/follow-up issues, accept or defer specific
+  findings or backlog items, or redesign/split PR). Fix valid findings,
   update contract docs when required, and re-review after fixes. Report
   concrete non-blocking findings; do not hand off a change with unresolved
-  blocking findings.
+  blocking findings unless the user explicitly decides after escalation.
   - Skip only under the skill's explicit skip criteria (for example docs-only,
     comments-only, or formatting-only changes with no runtime or contract
     change, empty diffs, or an explicit user request to skip). Record the skip

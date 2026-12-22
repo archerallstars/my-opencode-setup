@@ -83,13 +83,22 @@ text.
   diff/evidence and the reviewer must re-read changed files because compaction
   or prior context is model-generated data, not proof. A fresh reviewer
   session is forced on target/scope changes, architecture/design-contract or
-  security trust-model changes, contradictions or material misses, the round
-  cap, audit passes, or compaction failure/lost state; ordinary substantive
-  fixes reuse the same session. The skill also checks the main-agent context
-  at the same 60% threshold and compacts it with a private structured handoff
-  when the harness supports it, reporting the fallback when compaction is
-  unavailable or fails/loses state. The adversarial verifier always uses a separate fresh
-  session.
+  security trust-model changes, contradictions or material misses, after at
+  most 3 follow-up rounds in one primary reviewer session (only after a
+  user-approved extension beyond the normal 3-round task budget), audit
+  passes, or compaction failure/lost state; ordinary substantive fixes reuse
+  the same session. The skill also checks the main-agent context at the same
+  60% threshold and compacts it with a private structured handoff when the
+  harness supports it, reporting the fallback when compaction is unavailable
+  or fails/loses state. The gate reviews the task diff by default; findings
+  within the task diff keep normal blocking calibration (including round-1
+  misses), while untouched pre-existing code outside the diff that is not
+  caused by its changes is `[backlog]` non-blocking unless Critical
+  security/data-loss/crash defects are directly reachable from changed code.
+  Normal tasks stop after 3 review rounds or at a design/scope escalation
+  point and require user approval before extension (max +2 rounds) or
+  widening scope. The adversarial verifier always uses a
+  separate fresh session.
 - **Model-provider sharing:** the reviewer prompt contains the diff and the
   reviewer reads repository files. That content goes to the configured model
   provider just like normal OpenCode sessions; do not review changes in

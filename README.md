@@ -134,16 +134,30 @@ which redirects there) with `autoLoad: true` and `autoSave: false`.
   compactions while the target and scope stay the same. It forces a fresh
   reviewer session only on target/scope changes, architecture/design-contract
   or security trust-model changes, reviewer contradictions or material
-  misses, after 3 follow-up rounds, for audit passes, or when compaction
-  fails/loses state; ordinary substantive fixes reuse the same session.
-  It also checks the main-agent session's context before each
-  reviewer/verifier dispatch and after large review reports, compacting at
-  the same 60% threshold with a private structured handoff when the harness
-  supports it and reporting the fallback when compaction is unavailable,
-  fails, or loses state. The adversarial verifier always uses a separate
-  fresh session. The main agent owns all edits: fix
-  valid findings, report concrete non-blocking findings, re-run tests, update
-  contract docs, and re-review after fixes.
+  misses, after at most 3 follow-up rounds in one primary reviewer session
+  (only reachable after a user-approved extension beyond the normal 3-round
+  task budget), for audit passes, or when compaction fails/loses state;
+  ordinary substantive fixes reuse the same session. It also checks the
+  main-agent session's context before each reviewer/verifier dispatch and
+  after large review reports, compacting at the same 60% threshold with a
+  private structured handoff when the harness supports it and reporting the
+  fallback when compaction is unavailable, fails, or loses state. The gate
+  is bounded: it reviews the task diff by default (pre-task HEAD as base, not
+  the whole PR branch), reports pre-existing out-of-scope findings as
+  non-blocking `[backlog]` items unless Critical security/data-loss/crash
+  defects directly reachable from changed code, and caps a normal gate task
+  at 3 review rounds total (initial + 2 follow-ups), not reset by fresh
+  reviewer sessions. Follow-up rounds verify prior findings and review the
+  full task diff; findings within the task diff keep normal blocking
+  calibration (including round-1 misses), while new findings in untouched
+  pre-existing code outside the task diff that are not caused by the changes
+  stay in the backlog unless they are Critical security, data-loss, or crash
+  defects directly reachable from the changed code. If blockers remain after
+  round 3 or fixes require design/scope expansion, the main agent stops and
+  asks the user how to proceed, including extending by at most 2 more rounds. The adversarial verifier always uses a
+  separate fresh session. The main agent owns all edits: fix valid findings,
+  report concrete non-blocking findings, re-run tests, update contract docs,
+  and re-review after fixes.
 - **Skip rules:** docs-only, comments-only, formatting-only, generated or
   vendor-only changes with no runtime/contract change, empty diffs, or an
   explicit user skip. Record the reason in the Round Summary; if unsure, run

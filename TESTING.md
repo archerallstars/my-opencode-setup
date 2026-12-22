@@ -11,7 +11,7 @@ the real OpenCode environment.
 - [x] `AGENTS.md` states the skip criteria and rule-27 audit integration
 - [x] `agents/reviewer.md` uses `mode: subagent` with an allowlist: only `read`, `glob`, `grep`, and `external_directory` are allowed; `edit`, `shell`, `subagent`, network, `execute`, `skill`, and unknown actions are denied
 - [x] `agents/reviewer.md` is a thin adapter that follows the installed skill's fixed prompt templates (initial, follow-up, and verifier) and does not duplicate the checklist or audit rules
-- [x] `AGENTS.md`, README, SECURITY, and the code-review-gate feature doc describe reviewer session reuse, 60% compaction, fresh reset triggers, and separate fresh verifier session
+- [x] `AGENTS.md`, README, SECURITY, and the code-review-gate feature doc describe reviewer session reuse, 60% compaction with repeated compactions allowed, narrowed fresh reset triggers, main-agent 60% context checks/compaction with handoff, and a separate fresh verifier session
 - [x] This repo no longer vendors `skills/code-review-gate`; README references `archerallstars/code-review-gate` and its clone path
 - [x] `opencode.json` enables `@knikolov/opencode-plugin-simple-memory@^2` with `autoLoad: true` and `autoSave: false`
 - [x] `install.sh --check` includes `~/.config/opencode/opencode.json` as a conflict-first target
@@ -44,7 +44,8 @@ the real OpenCode environment.
 - [x] OpenCode lists the `code-review-gate` skill (`/api/skill`)
 - [ ] An OpenCode session actually loads `elementary-coder` automatically from the global rule
 - [ ] An OpenCode session actually loads `code-review-gate` automatically before handoff and dispatches the `reviewer` subagent
-- [ ] An OpenCode follow-up round reuses the same reviewer `sessionID` with `followup-prompt.md`, verifies prior findings, compacts at the 60% threshold, and resets a fresh session on the reset triggers; verifier uses a separate fresh session
+- [ ] An OpenCode follow-up round reuses the same reviewer `sessionID` with `followup-prompt.md` (including after substantive behavior/estimator fixes), verifies prior findings, compacts at the 60% threshold as needed (repeatedly allowed), and resets a fresh session only on the narrowed reset triggers; verifier uses a separate fresh session
+- [x] OpenCode main-agent context usage is read from `/api/experimental/session/$OPENCODE_SESSION_ID/context/usage`, and main-session compaction queues through `/api/session/$OPENCODE_SESSION_ID/compact` (verified in a scratch session on this machine; threshold crossing remains a prompt rule)
 - [ ] A clean audit pass writes a rule-27 `AUDIT-REPORT` including the passed review record
 
 ## Not features

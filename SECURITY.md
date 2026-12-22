@@ -77,12 +77,18 @@ text.
   `autoLoad`/`autoSave` for untrusted projects.
 - **Reviewer session reuse and compaction:** follow-up rounds reuse the same
   read-only `reviewer` session, keeping the same permissions and read-only
-  boundary. The skill requires compaction at 60% of the reviewer model context
-  window and a structured handoff; the main agent must regenerate the current
+  boundary. The skill requires compaction at 60% of the model context window
+  and a structured handoff; repeated compactions are allowed while the target
+  and scope stay the same. The main agent must regenerate the current
   diff/evidence and the reviewer must re-read changed files because compaction
-  or prior context is model-generated data, not proof. A fresh session is
-  forced on substantive changes, contradictions, round cap, second compaction,
-  or audit passes; the adversarial verifier always uses a separate fresh
+  or prior context is model-generated data, not proof. A fresh reviewer
+  session is forced on target/scope changes, architecture/design-contract or
+  security trust-model changes, contradictions or material misses, the round
+  cap, audit passes, or compaction failure/lost state; ordinary substantive
+  fixes reuse the same session. The skill also checks the main-agent context
+  at the same 60% threshold and compacts it with a private structured handoff
+  when the harness supports it, reporting the fallback when compaction is
+  unavailable or fails/loses state. The adversarial verifier always uses a separate fresh
   session.
 - **Model-provider sharing:** the reviewer prompt contains the diff and the
   reviewer reads repository files. That content goes to the configured model

@@ -25,12 +25,20 @@ project-specific details; they do not relax these rules.
   read-only `reviewer` session for the first review round, reuse that session
   for follow-up rounds with the skill's `followup-prompt.md` and 60% context
   compaction rule, and use a separate fresh session for the adversarial
-  verifier pass when triggered. Force a fresh primary session on
-  substantive/architectural changes, reviewer contradictions or material
-  misses, after 3 follow-up rounds, after a second compaction, or for audit
-  passes. Fix valid findings, update contract docs when required, and re-review
-  after fixes. Report concrete non-blocking findings; do not hand off a change
-  with unresolved blocking findings.
+  verifier pass when triggered. Repeated compactions are allowed while the
+  target and scope stay the same. Force a fresh primary reviewer session only
+  on target/scope changes, architecture/design-contract or security
+  trust-model changes, reviewer contradictions or material misses, after 3
+  follow-up rounds, for audit passes, or when compaction fails or loses
+  rubric/handoff state; ordinary substantive fixes reuse the same session.
+  Also check the main-agent context before each reviewer/verifier dispatch
+  and after large review reports, and compact it at the same 60% threshold
+  with a private structured handoff when the harness supports it; if
+  compaction is unavailable, fails, or loses state, keep the handoff and
+  report the fallback. Fix valid findings,
+  update contract docs when required, and re-review after fixes. Report
+  concrete non-blocking findings; do not hand off a change with unresolved
+  blocking findings.
   - Skip only under the skill's explicit skip criteria (for example docs-only,
     comments-only, or formatting-only changes with no runtime or contract
     change, empty diffs, or an explicit user request to skip). Record the skip

@@ -129,13 +129,21 @@ which redirects there) with `autoLoad: true` and `autoSave: false`.
   table, base-vs-head guard/refusal regression checks, an adversarial
   verifier pass for sensitive diffs, and a learning log. It starts with a
   fresh read-only `reviewer` session, reuses that session for follow-up
-  rounds with `followup-prompt.md`, compacts proactively at 60% of the
-  reviewer model context window (about 600k tokens on a 1M model), and forces
-  a fresh session on substantive changes, contradictions, round cap, second
-  compaction, or audit passes. The adversarial verifier always uses a separate
-  fresh session. The main agent owns all edits: fix valid findings, report
-  concrete non-blocking findings, re-run tests, update contract docs, and
-  re-review after fixes.
+  rounds with `followup-prompt.md`, compacts proactively at 60% of the model
+  context window (about 600k tokens on a 1M model), and allows repeated
+  compactions while the target and scope stay the same. It forces a fresh
+  reviewer session only on target/scope changes, architecture/design-contract
+  or security trust-model changes, reviewer contradictions or material
+  misses, after 3 follow-up rounds, for audit passes, or when compaction
+  fails/loses state; ordinary substantive fixes reuse the same session.
+  It also checks the main-agent session's context before each
+  reviewer/verifier dispatch and after large review reports, compacting at
+  the same 60% threshold with a private structured handoff when the harness
+  supports it and reporting the fallback when compaction is unavailable,
+  fails, or loses state. The adversarial verifier always uses a separate
+  fresh session. The main agent owns all edits: fix
+  valid findings, report concrete non-blocking findings, re-run tests, update
+  contract docs, and re-review after fixes.
 - **Skip rules:** docs-only, comments-only, formatting-only, generated or
   vendor-only changes with no runtime/contract change, empty diffs, or an
   explicit user skip. Record the reason in the Round Summary; if unsure, run
